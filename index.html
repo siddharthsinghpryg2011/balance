@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KhataBook — Balance Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --surface: #141417;
+      --surface-2: #1d1d22;
+      --border: #28282f;
+      --text: #f4f4f6;
+      --muted: #8e8e98;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 84px;
+    }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .muted { color: var(--muted); }
+
+    /* Auth Screen */
+    .auth-wrapper {
+      width: 100%;
+      max-width: 420px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 22px;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+
+    .brand-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 13px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    /* Top Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 11, 12, 0.9);
+      backdrop-filter: blur(12px);
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 16px;
+    }
+
+    .user-greeting {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 16px 18px 8px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Search Bar */
+    .search-box {
+      padding: 10px 18px 14px;
+      position: relative;
+    }
+
+    .search-box input {
+      background: var(--surface);
+      padding-left: 38px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 30px;
+      top: 50%;
+      transform: translateY(-56%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    /* Contact List */
+    .list-container {
+      padding: 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .person-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+
+    .person-card:active {
+      transform: scale(0.99);
+    }
+
+    .person-card:hover {
+      border-color: #3a3a44;
+    }
+
+    .person-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .person-name {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .person-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .balance-tag {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .balance-amount {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .balance-status {
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    /* Detail View */
+    .detail-banner {
+      margin: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-header {
+      padding: 6px 18px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tx-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tx-left {
+      min-width: 0;
+    }
+
+    .tx-type {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tx-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .tx-date {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tx-amt {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .del-tx {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px;
+    }
+
+    .del-tx:hover {
+      color: var(--red);
+    }
+
+    /* Floating Bottom Button */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 520px;
+      padding: 12px 18px 18px;
+      background: linear-gradient(to top, var(--bg) 75%, transparent);
+      z-index: 15;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    @media (min-width: 540px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      padding: 22px 20px 26px;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @media (min-width: 540px) {
+      .modal {
+        border-radius: 18px;
+      }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .type-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .type-option {
+      padding: 12px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .type-option.selected-red {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .type-option.selected-green {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 100;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- AUTH VIEW -->
+  <div id="auth-view" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="brand-title">KhataBook</div>
+      <div class="brand-sub">Apna poora len-den aur balance lifetime save rakhein.</div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+        <button class="tab-btn" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)">
+        <div class="form-group hidden" id="signup-name-group">
+          <label>Aapka Naam (Username)</label>
+          <input type="text" id="auth-name" placeholder="Jaise: Siddharth Singh" />
+        </div>
+
+        <div class="form-group">
+          <label>Email ID</label>
+          <input type="email" id="auth-email" required placeholder="name@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="Kam se kam 6 characters" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="auth-submit-btn">Login Karein</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="main-app" class="app-container hidden">
+
+    <!-- HOME VIEW (CONTACT LIST) -->
+    <div id="home-view">
+      <div class="header">
+        <div class="header-left">
+          <div>
+            <div class="user-greeting" id="display-username">Welcome</div>
+            <div class="header-title">Khata Ledger</div>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="openProfileModal()" title="Profile & Settings">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="summary-label">Lena Hai (Remaining)</div>
+          <div class="summary-val red" id="total-remaining">₹0</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Advance / Jama</div>
+          <div class="summary-val green" id="total-advance">₹0</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="text" id="search-input" placeholder="Naam search karein..." oninput="renderContacts()" />
+      </div>
+
+      <div id="contacts-list" class="list-container"></div>
+
+      <div class="bottom-bar">
+        <button class="btn btn-primary" onclick="openAddContactModal()">+ Naya Person Add Karein</button>
+      </div>
+    </div>
+
+    <!-- DETAIL VIEW (PERSON KHATA & HISTORY) -->
+    <div id="detail-view" class="hidden">
+      <div class="header">
+        <div class="header-left">
+          <button class="icon-btn" onclick="closePersonDetail()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <div class="header-title" id="detail-person-name">Person Name</div>
+        </div>
+        <button class="icon-btn" onclick="deleteCurrentPerson()" title="Delete Person" style="color: var(--red);">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-banner">
+        <div>
+          <div class="summary-label" id="detail-status-text">Net Balance</div>
+          <div style="font-size: 12px; color: var(--muted);" id="detail-tx-count">0 entries</div>
+        </div>
+        <div class="summary-val" id="detail-net-amount">₹0</div>
+      </div>
+
+      <div class="section-header">
+        <span>Poori Transaction History</span>
+        <span>Amount</span>
+      </div>
+
+      <div id="tx-list" class="list-container"></div>
+
+      <div class="bottom-bar">
+        <button class="btn btn-primary" onclick="openAddTxModal()">+ Add Entry (Diya / Liya)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PERSON -->
+  <div id="add-contact-modal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'add-contact-modal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">Naya Person Add Karein</div>
+        <button class="icon-btn" onclick="closeModal('add-contact-modal')">✕</button>
+      </div>
+      <form onsubmit="handleAddContact(event)">
+        <div class="form-group">
+          <label>Person ka Naam</label>
+          <input type="text" id="new-contact-name" required placeholder="Naam likhein..." />
+        </div>
+        <button type="submit" class="btn btn-primary">Save Karein</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD TRANSACTION -->
+  <div id="add-tx-modal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'add-tx-modal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">Entry Add Karein</div>
+        <button class="icon-btn" onclick="closeModal('add-tx-modal')">✕</button>
+      </div>
+      <form onsubmit="handleAddTransaction(event)">
+        <label>Len-Den ka Type Chunein</label>
+        <div class="type-selector">
+          <div class="type-option selected-red" id="opt-given" onclick="selectTxType('given')">
+            Borrow Kiya / Diya (- Red)
+          </div>
+          <div class="type-option" id="opt-received" onclick="selectTxType('received')">
+            Pay Kiya / Mila (+ Green)
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" />
+        </div>
+
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="tx-date" required />
+        </div>
+
+        <div class="form-group">
+          <label>Details / Note (Optional)</label>
+          <input type="text" id="tx-note" placeholder="Kis kaam ke liye..." />
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="save-tx-btn">Next / Save Entry</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PROFILE & PASSWORD -->
+  <div id="profile-modal" class="modal-backdrop hidden" onclick="closeModalOnBg(event, 'profile-modal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">Account Settings</div>
+        <button class="icon-btn" onclick="closeModal('profile-modal')">✕</button>
+      </div>
+
+      <div style="font-size: 13px; color: var(--muted); margin-bottom: 14px;" id="profile-email-display"></div>
+
+      <form onsubmit="handleUpdateUsername(event)">
+        <div class="form-group">
+          <label>Username Edit Karein</label>
+          <input type="text" id="edit-username" required placeholder="Aapka naam" />
+        </div>
+        <button type="submit" class="btn btn-secondary">Username Update Karein</button>
+      </form>
+
+      <div class="divider"></div>
+
+      <form onsubmit="handleUpdatePassword(event)">
+        <div class="form-group">
+          <label>Naya Password Set Karein</label>
+          <input type="password" id="edit-password" required minlength="6" placeholder="New password (min 6 chars)" />
+        </div>
+        <button type="submit" class="btn btn-secondary">Password Change Karein</button>
+      </form>
+
+      <div class="divider"></div>
+
+      <button class="btn btn-danger" onclick="handleLogout()">Logout Karein</button>
+    </div>
+  </div>
+
+  <script>
+    // SUPABASE CONFIGURATION
+    const SUPABASE_URL = "https://eqzkbvktpwzoojhsubum.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVxemtidmt0cHd6b29qaHN1YnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4ODIxMTAsImV4cCI6MjA4OTQ1ODExMH0.9Oaw3NH3ponUEJL9mKWSgccxA8eyNaie4mfwN1E_8b8";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // APP STATE
+    let currentUser = null;
+    let authMode = "login";
+    let contacts = [];
+    let transactions = [];
+    let activeContactId = null;
+    let selectedTxType = "given";
+
+    // TOAST NOTIFICATION
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    // INIT & AUTH LISTENER
+    async function initApp() {
+      const { data: { session } } = await sb.auth.getSession();
+      handleSession(session);
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        handleSession(session);
+      });
+    }
+
+    function handleSession(session) {
+      if (session && session.user) {
+        currentUser = session.user;
+        document.getElementById("auth-view").classList.add("hidden");
+        document.getElementById("main-app").classList.remove("hidden");
+        updateUserUI();
+        loadAllData();
+      } else {
+        currentUser = null;
+        document.getElementById("main-app").classList.add("hidden");
+        document.getElementById("auth-view").classList.remove("hidden");
+      }
+    }
+
+    function updateUserUI() {
+      const name = currentUser?.user_metadata?.full_name || currentUser?.email?.split("@")[0] || "User";
+      document.getElementById("display-username").textContent = "Hi, " + name;
+      document.getElementById("edit-username").value = name;
+      document.getElementById("profile-email-display").textContent = "Logged in as: " + currentUser.email;
+    }
+
+    // AUTH TAB SWITCHING
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("tab-login").classList.toggle("active", mode === "login");
+      document.getElementById("tab-signup").classList.toggle("active", mode === "signup");
+      document.getElementById("signup-name-group").classList.toggle("hidden", mode === "login");
+      document.getElementById("auth-submit-btn").textContent = mode === "login" ? "Login Karein" : "Account Banayein";
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const fullName = document.getElementById("auth-name").value.trim();
+      const btn = document.getElementById("auth-submit-btn");
+
+      btn.disabled = true;
+      btn.textContent = "Please wait...";
+
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: fullName || email.split("@")[0] }
+            }
+          });
+          if (error) throw error;
+          if (!data.session) {
+            showToast("Account ban gaya! Kripya apna email check karein ya login karein.");
+            switchAuthTab("login");
+          } else {
+            showToast("Account successfully ban gaya!");
+          }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showToast("Login successful!");
+        }
+      } catch (err) {
+        showToast(err.message || "Authentication error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === "login" ? "Login Karein" : "Account Banayein";
+      }
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      closeModal("profile-modal");
+      activeContactId = null;
+      showToast("Logged out");
+    }
+
+    async function handleUpdateUsername(e) {
+      e.preventDefault();
+      const newName = document.getElementById("edit-username").value.trim();
+      if (!newName) return;
+
+      const { data, error } = await sb.auth.updateUser({
+        data: { full_name: newName }
+      });
+
+      if (error) {
+        showToast(error.message);
+      } else {
+        currentUser = data.user;
+        updateUserUI();
+        showToast("Username update ho gaya!");
+      }
+    }
+
+    async function handleUpdatePassword(e) {
+      e.preventDefault();
+      const newPassword = document.getElementById("edit-password").value;
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+
+      if (error) {
+        showToast(error.message);
+      } else {
+        document.getElementById("edit-password").value = "";
+        showToast("Password successfully change ho gaya!");
+      }
+    }
+
+    // DATA FETCHING
+    async function loadAllData() {
+      const [cRes, tRes] = await Promise.all([
+        sb.from("contacts").select("*").order("created_at", { ascending: false }),
+        sb.from("transactions").select("*").order("tx_date", { ascending: false }).order("created_at", { ascending: false })
+      ]);
+
+      if (cRes.error) {
+        showToast("Error loading contacts: " + cRes.error.message);
+        return;
+      }
+      if (tRes.error) {
+        showToast("Error loading transactions: " + tRes.error.message);
+        return;
+      }
+
+      contacts = cRes.data || [];
+      transactions = tRes.data || [];
+
+      renderContacts();
+      if (activeContactId) {
+        renderPersonDetail();
+      }
+    }
+
+    // BALANCE CALCULATION
+    // 'received' (Pay kiya) => +amount
+    // 'given' (Borrow kiya) => -amount
+    function getContactBalance(contactId) {
+      return transactions
+        .filter(t => t.contact_id === contactId)
+        .reduce((acc, t) => {
+          const amt = Number(t.amount);
+          return t.type === "received" ? acc + amt : acc - amt;
+        }, 0);
+    }
+
+    function formatCurrency(num) {
+      return "₹" + Math.abs(num).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    // RENDER CONTACT LIST
+    function renderContacts() {
+      const query = document.getElementById("search-input").value.toLowerCase().trim();
+      const listEl = document.getElementById("contacts-list");
+
+      let totalRem = 0;
+      let totalAdv = 0;
+
+      contacts.forEach(c => {
+        const bal = getContactBalance(c.id);
+        if (bal < 0) totalRem += Math.abs(bal);
+        if (bal > 0) totalAdv += bal;
+      });
+
+      document.getElementById("total-remaining").textContent = "-" + formatCurrency(totalRem);
+      document.getElementById("total-advance").textContent = "+" + formatCurrency(totalAdv);
+
+      const filtered = contacts.filter(c => c.name.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Koi record nahi mila. Neeche button se naya person add karein.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const bal = getContactBalance(c.id);
+        const count = transactions.filter(t => t.contact_id === c.id).length;
+
+        let amountHtml = `<div class="balance-amount muted">₹0</div><div class="balance-status muted">Settled</div>`;
+        if (bal < 0) {
+          amountHtml = `<div class="balance-amount red">-${formatCurrency(bal)}</div><div class="balance-status red">Remaining</div>`;
+        } else if (bal > 0) {
+          amountHtml = `<div class="balance-amount green">+${formatCurrency(bal)}</div><div class="balance-status green">Paid / Plus</div>`;
+        }
+
+        return `
+          <div class="person-card" onclick="openPersonDetail('${c.id}')">
+            <div class="person-info">
+              <div class="avatar">${escapeHtml(c.name.charAt(0))}</div>
+              <div style="min-width:0;">
+                <div class="person-name">${escapeHtml(c.name)}</div>
+                <div class="person-sub">${count} transactions</div>
+              </div>
+            </div>
+            <div class="balance-tag">${amountHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ADD CONTACT
+    function openAddContactModal() {
+      document.getElementById("new-contact-name").value = "";
+      document.getElementById("add-contact-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("new-contact-name").focus(), 100);
+    }
+
+    async function handleAddContact(e) {
+      e.preventDefault();
+      const name = document.getElementById("new-contact-name").value.trim();
+      if (!name) return;
+
+      const { data, error } = await sb.from("contacts").insert([
+        { user_id: currentUser.id, name }
+      ]).select();
+
+      if (error) {
+        showToast(error.message);
+        return;
+      }
+
+      closeModal("add-contact-modal");
+      showToast(name + " add ho gaya!");
+      await loadAllData();
+      if (data && data[0]) {
+        openPersonDetail(data[0].id);
+      }
+    }
+
+    // PERSON DETAIL & HISTORY
+    function openPersonDetail(contactId) {
+      activeContactId = contactId;
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("detail-view").classList.remove("hidden");
+      renderPersonDetail();
+    }
+
+    function closePersonDetail() {
+      activeContactId = null;
+      document.getElementById("detail-view").classList.add("hidden");
+      document.getElementById("home-view").classList.remove("hidden");
+      renderContacts();
+    }
+
+    function renderPersonDetail() {
+      const person = contacts.find(c => c.id === activeContactId);
+      if (!person) return closePersonDetail();
+
+      document.getElementById("detail-person-name").textContent = person.name;
+
+      const personTxs = transactions.filter(t => t.contact_id === activeContactId);
+      const bal = getContactBalance(activeContactId);
+
+      document.getElementById("detail-tx-count").textContent = `${personTxs.length} total entries`;
+
+      const netEl = document.getElementById("detail-net-amount");
+      const statusEl = document.getElementById("detail-status-text");
+
+      if (bal < 0) {
+        netEl.className = "summary-val red";
+        netEl.textContent = "-" + formatCurrency(bal);
+        statusEl.textContent = "Remaining Balance (Baaki)";
+      } else if (bal > 0) {
+        netEl.className = "summary-val green";
+        netEl.textContent = "+" + formatCurrency(bal);
+        statusEl.textContent = "Extra Paid / Plus";
+      } else {
+        netEl.className = "summary-val muted";
+        netEl.textContent = "₹0";
+        statusEl.textContent = "Hisaab Clear";
+      }
+
+      const txListEl = document.getElementById("tx-list");
+      if (personTxs.length === 0) {
+        txListEl.innerHTML = `<div class="empty-state">Abhi tak koi entry nahi hai. Neeche "+ Add Entry" par click karein.</div>`;
+        return;
+      }
+
+      txListEl.innerHTML = personTxs.map(tx => {
+        const isReceived = tx.type === "received";
+        const colorClass = isReceived ? "green" : "red";
+        const sign = isReceived ? "+" : "-";
+        const label = isReceived ? "Pay Kiya / Mila" : "Borrow Kiya / Diya";
+
+        return `
+          <div class="tx-item">
+            <div class="tx-left">
+              <div class="tx-type ${colorClass}">${label}</div>
+              ${tx.note ? `<div class="tx-note">${escapeHtml(tx.note)}</div>` : ""}
+              <div class="tx-date">${formatDate(tx.tx_date)}</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amt ${colorClass}">${sign}${formatCurrency(tx.amount)}</div>
+              <button class="del-tx" onclick="deleteTransaction('${tx.id}')" title="Delete Entry">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ADD TRANSACTION
+    function openAddTxModal() {
+      document.getElementById("tx-amount").value = "";
+      document.getElementById("tx-note").value = "";
+      document.getElementById("tx-date").value = new Date().toISOString().split("T")[0];
+      selectTxType("given");
+      document.getElementById("add-tx-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("tx-amount").focus(), 100);
+    }
+
+    function selectTxType(type) {
+      selectedTxType = type;
+      const givenEl = document.getElementById("opt-given");
+      const recEl = document.getElementById("opt-received");
+
+      givenEl.className = "type-option" + (type === "given" ? " selected-red" : "");
+      recEl.className = "type-option" + (type === "received" ? " selected-green" : "");
+    }
+
+    async function handleAddTransaction(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("tx-amount").value);
+      const tx_date = document.getElementById("tx-date").value;
+      const note = document.getElementById("tx-note").value.trim();
+
+      if (!amount || amount <= 0 || !activeContactId) return;
+
+      const btn = document.getElementById("save-tx-btn");
+      btn.disabled = true;
+
+      const { error } = await sb.from("transactions").insert([{
+        user_id: currentUser.id,
+        contact_id: activeContactId,
+        type: selectedTxType,
+        amount,
+        tx_date,
+        note
+      }]);
+
+      btn.disabled = false;
+
+      if (error) {
+        showToast(error.message);
+        return;
+      }
+
+      closeModal("add-tx-modal");
+      showToast("Entry save ho gayi!");
+      await loadAllData();
+    }
+
+    async function deleteTransaction(txId) {
+      if (!confirm("Kya aap is entry ko delete karna chahte hain?")) return;
+      const { error } = await sb.from("transactions").delete().eq("id", txId);
+      if (error) {
+        showToast(error.message);
+      } else {
+        showToast("Entry delete ho gayi");
+        await loadAllData();
+      }
+    }
+
+    async function deleteCurrentPerson() {
+      const person = contacts.find(c => c.id === activeContactId);
+      if (!person) return;
+      if (!confirm(`"${person.name}" aur unki poori history delete karein?`)) return;
+
+      const { error } = await sb.from("contacts").delete().eq("id", activeContactId);
+      if (error) {
+        showToast(error.message);
+      } else {
+        showToast("Person deleted");
+        closePersonDetail();
+        await loadAllData();
+      }
+    }
+
+    // MODAL HELPERS
+    function openProfileModal() {
+      document.getElementById("profile-modal").classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function closeModalOnBg(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return "";
+      const [y, m, d] = dateStr.split("-");
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${d} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
